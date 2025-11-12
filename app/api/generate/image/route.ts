@@ -1,36 +1,36 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
+import { generateImage } from "@/lib/huggingface" // ✅ Make sure this path is correct
 
 export async function POST(request: Request) {
   try {
-    // Check authentication
-    const cookieStore = cookies()
+    // ✅ Check authentication
+    const cookieStore = await cookies()
     const sessionCookie = cookieStore.get("session")
 
     if (!sessionCookie) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 })
     }
 
+    // ✅ Get body params
     const { prompt, negative_prompt, width, height, steps } = await request.json()
 
     if (!prompt) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 })
     }
 
-    // In a real application, this would call the Stability AI API
-    // For demo purposes, we'll simulate the response with a placeholder image
+    // ✅ Call Hugging Face Stable Diffusion API
+    const imageBase64 = await generateImage(prompt, {
+      negative_prompt,
+      width,
+      height,
+      num_inference_steps: steps || 30,
+    })
 
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 3000))
-
-    // Generate a placeholder image URL
-    // In a real app, this would be the URL returned by the Stability AI API
-    const imageUrl = `/placeholder.svg?height=${height}&width=${width}`
-
-    return NextResponse.json({ imageUrl })
+    // ✅ Return base64 image as data URL
+    return NextResponse.json({ imageUrl: imageBase64 })
   } catch (error) {
     console.error("Image generation error:", error)
     return NextResponse.json({ error: "Failed to generate image" }, { status: 500 })
   }
 }
-

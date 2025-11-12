@@ -1,24 +1,24 @@
 // This is a utility file for interacting with the Hugging Face Inference API
 
-const HUGGING_FACE_API_URL = "https://api-inference.huggingface.co/models"
+const HUGGING_FACE_API_URL = "https://router.huggingface.co/hf-inference/models"
 const HUGGING_FACE_API_KEY = process.env.HUGGING_FACE_API_KEY
 
 // Map of model types to their Hugging Face model IDs
 const MODELS = {
   text: {
-    mistral: "mistralai/Mistral-7B-Instruct-v0.2",
-    falcon: "tiiuae/falcon-7b-instruct",
-    t5: "google/flan-t5-xxl",
+    mistral: "moonshotai/Kimi-K2-Thinking:novita",
+    falcon: "moonshotai/Kimi-K2-Thinking:novita",
+    t5: "moonshotai/Kimi-K2-Thinking:novita",
   },
   image: {
-    stable_diffusion: "stabilityai/stable-diffusion-2",
+    stable_diffusion: "black-forest-labs/FLUX.1-dev",
   },
   video: {
     video_diffusion: "damo-vilab/text-to-video-ms-1.7b",
   },
 }
 
-// Function to generate text using Hugging Face models
+// ✅ TEXT GENERATION
 export async function generateText(
   prompt: string,
   modelType: "mistral" | "falcon" | "t5",
@@ -58,7 +58,7 @@ export async function generateText(
   }
 }
 
-// Function to generate images using Stable Diffusion
+// ✅ IMAGE GENERATION (Node-safe)
 export async function generateImage(
   prompt: string,
   options?: {
@@ -75,6 +75,7 @@ export async function generateImage(
       method: "POST",
       headers: {
         Authorization: `Bearer ${HUGGING_FACE_API_KEY}`,
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({
         inputs: prompt,
@@ -88,27 +89,25 @@ export async function generateImage(
     })
 
     if (!response.ok) {
+      const errText = await response.text()
+      console.error("Hugging Face Error Response:", errText)
       throw new Error(`Hugging Face API error: ${response.statusText}`)
     }
 
-    // The API returns a binary image
-    const blob = await response.blob()
+    // ✅ The API returns binary image data (Node-compatible)
+    const arrayBuffer = await response.arrayBuffer()
+    const buffer = Buffer.from(arrayBuffer)
 
-    // In a real app, you would upload this to storage and return the URL
-    // For demo purposes, we'll convert to a data URL
-    const reader = new FileReader()
-    return new Promise<string>((resolve, reject) => {
-      reader.onloadend = () => resolve(reader.result as string)
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
+    // Convert to Base64 so frontend can use it directly
+    const base64Image = `data:image/png;base64,${buffer.toString("base64")}`
+    return base64Image
   } catch (error) {
     console.error("Error generating image:", error)
     throw error
   }
 }
 
-// Function to generate videos using Hugging Face Video Diffusion
+// ✅ VIDEO GENERATION (Node-safe)
 export async function generateVideo(
   prompt: string,
   options?: {
@@ -127,30 +126,26 @@ export async function generateVideo(
       body: JSON.stringify({
         inputs: prompt,
         parameters: {
-          num_frames: (options?.duration || 3) * 8, // 8 frames per second
+          num_frames: (options?.duration || 3) * 8, // 8 fps
           resolution: options?.resolution || "480p",
         },
       }),
     })
 
     if (!response.ok) {
+      const errText = await response.text()
+      console.error("Hugging Face Error Response:", errText)
       throw new Error(`Hugging Face API error: ${response.statusText}`)
     }
 
-    // The API returns a binary video
-    const blob = await response.blob()
+    // ✅ Convert video response to Base64 for preview
+    const arrayBuffer = await response.arrayBuffer()
+    const buffer = Buffer.from(arrayBuffer)
+    const base64Video = `data:video/mp4;base64,${buffer.toString("base64")}`
 
-    // In a real app, you would upload this to storage and return the URL
-    // For demo purposes, we'll convert to a data URL
-    const reader = new FileReader()
-    return new Promise<string>((resolve, reject) => {
-      reader.onloadend = () => resolve(reader.result as string)
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
+    return base64Video
   } catch (error) {
     console.error("Error generating video:", error)
     throw error
   }
 }
-

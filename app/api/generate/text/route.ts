@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
+import { generateText } from "@/lib/huggingface"
 
 export async function POST(request: Request) {
   try {
-    // Check authentication
     const cookieStore = cookies()
     const sessionCookie = cookieStore.get("session")
 
@@ -17,68 +17,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 })
     }
 
-    // In a real application, this would call the Hugging Face Inference API
-    // For demo purposes, we'll simulate the response
+    // ✅ Call the real Hugging Face API
+    const text = await generateText(prompt, model || "mistralai/Mixtral-8x7B", {
+      temperature: temperature || 0.7,
+      max_length: maxLength || 500,
+    })
 
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-
-    let generatedText = ""
-
-    switch (type) {
-      case "blog":
-        generatedText = `# ${prompt.split(" ").slice(0, 5).join(" ")}...\n\n`
-        generatedText += `In today's rapidly evolving world, ${prompt.toLowerCase()}. This article explores the key aspects and implications of this important topic.\n\n`
-        generatedText += `## Background\n\nThe concept has gained significant attention in recent years, with experts from various fields contributing to our understanding. Research suggests that this approach can lead to substantial improvements in efficiency and effectiveness.\n\n`
-        generatedText += `## Key Insights\n\n- The implementation requires careful planning and execution\n- Results may vary depending on specific contexts and applications\n- Ongoing monitoring and adjustment are essential for optimal outcomes\n\n`
-        generatedText += `## Conclusion\n\nAs we continue to explore and refine our understanding, it's clear that ${prompt.toLowerCase()} represents a promising avenue for future development and innovation.`
-        break
-
-      case "summary":
-        generatedText = `Summary of "${prompt}":\n\n`
-        generatedText += `This content explores the concept of ${prompt.toLowerCase()}, highlighting its significance and practical applications. The main points include the historical context, current developments, and potential future directions. Key takeaways emphasize the importance of thorough research, strategic implementation, and continuous evaluation.`
-        break
-
-      case "email":
-        generatedText = `Subject: Regarding ${prompt}\n\n`
-        generatedText += `Dear Recipient,\n\n`
-        generatedText += `I hope this email finds you well. I am writing to discuss ${prompt.toLowerCase()}.\n\n`
-        generatedText += `Based on our previous conversations and current developments, I believe this matter requires our attention. The potential benefits include improved efficiency, enhanced collaboration, and better outcomes for all stakeholders involved.\n\n`
-        generatedText += `I would appreciate the opportunity to discuss this further at your convenience. Please let me know when you might be available for a brief meeting or call.\n\n`
-        generatedText += `Thank you for your consideration.\n\n`
-        generatedText += `Best regards,\n[Your Name]`
-        break
-
-      case "story":
-        generatedText = `# The Adventure of ${prompt.split(" ").slice(0, 3).join(" ")}\n\n`
-        generatedText += `Once upon a time in a land not so different from our own, there lived a curious individual who was fascinated by ${prompt.toLowerCase()}.\n\n`
-        generatedText += `Every day, they would venture out into the world, seeking knowledge and understanding. Their journey was filled with challenges and discoveries, each one adding to their growing wisdom.\n\n`
-        generatedText += `One particularly memorable day, they encountered a situation that tested everything they had learned. With determination and creativity, they navigated the complex circumstances, emerging with new insights and a deeper appreciation for the intricacies of their passion.\n\n`
-        generatedText += `As the sun set on their adventure, they realized that the true value lay not just in what they had learned, but in how they had grown through the experience. And so, they continued their exploration, eager for the next chapter in their ongoing story.`
-        break
-
-      case "social":
-        generatedText = `✨ Just explored ${prompt} and I'm amazed by what I discovered! 🧠\n\n`
-        generatedText += `The key insights:\n`
-        generatedText += `• Innovation happens at the intersection of disciplines\n`
-        generatedText += `• Small changes can lead to significant improvements\n`
-        generatedText += `• Community feedback is essential for growth\n\n`
-        generatedText += `What's your experience with this? Share your thoughts below! 👇 #Innovation #Growth #Learning`
-        break
-
-      default:
-        generatedText = `Generated text about ${prompt}. This is a placeholder response for demonstration purposes. In a real application, this would be generated by the Hugging Face Inference API using models like T5, Falcon, or Mistral.`
-    }
-
-    // Limit the text length if needed
-    if (maxLength && generatedText.length > maxLength) {
-      generatedText = generatedText.substring(0, maxLength)
-    }
+    // ✅ Fallback in case the API fails
+    const generatedText =
+      text?.trim() ||
+      `Generated text about ${prompt}. (Fallback placeholder because the API returned no response.)`
 
     return NextResponse.json({ text: generatedText })
-  } catch (error) {
+  } catch (error: any) {
     console.error("Text generation error:", error)
-    return NextResponse.json({ error: "Failed to generate text" }, { status: 500 })
+    return NextResponse.json(
+      { error: error.message || "Failed to generate text" },
+      { status: 500 }
+    )
   }
 }
-

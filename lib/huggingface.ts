@@ -11,7 +11,7 @@ const MODELS = {
     t5: "moonshotai/Kimi-K2-Thinking:novita",
   },
   image: {
-    stable_diffusion: "black-forest-labs/FLUX.1-dev",
+    stable_diffusion: "black-forest-labs/FLUX.1-schnell",
   },
   video: {
     video_diffusion: "damo-vilab/text-to-video-ms-1.7b",
